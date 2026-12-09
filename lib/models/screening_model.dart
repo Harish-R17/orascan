@@ -205,5 +205,142 @@ class PatientPortfolio {
     portfolios.sort((a, b) => b.latestScreeningDate.compareTo(a.latestScreeningDate));
     return portfolios;
   }
+
+  /// Returns an integer rank for risk ordering. Lower numbers appear first.
+  static int riskPriority(String riskLevel, {bool lowFirst = false}) {
+    switch (riskLevel.trim().toLowerCase()) {
+      case 'high':
+        return lowFirst ? 3 : 1;
+      case 'medium':
+        return 2;
+      case 'low':
+        return lowFirst ? 1 : 3;
+      default:
+        return 4;
+    }
+  }
+
+  static int _comparePatientMeta({
+    required String nameA,
+    required String nameB,
+    required DateTime dateA,
+    required DateTime dateB,
+    required int countA,
+    required int countB,
+    required String riskA,
+    required String riskB,
+    required PatientSortOption sortBy,
+  }) {
+    switch (sortBy) {
+      case PatientSortOption.newestFirst:
+        return dateB.compareTo(dateA);
+      case PatientSortOption.oldestFirst:
+        return dateA.compareTo(dateB);
+      case PatientSortOption.nameAsc:
+        return nameA.toLowerCase().compareTo(nameB.toLowerCase());
+      case PatientSortOption.nameDesc:
+        return nameB.toLowerCase().compareTo(nameA.toLowerCase());
+      case PatientSortOption.mostScreenings:
+        final countCmp = countB.compareTo(countA);
+        return countCmp != 0 ? countCmp : dateB.compareTo(dateA);
+      case PatientSortOption.highestRisk:
+        final riskCmp = riskPriority(riskA).compareTo(riskPriority(riskB));
+        return riskCmp != 0 ? riskCmp : dateB.compareTo(dateA);
+    }
+  }
+
+  /// Returns a sorted copy of [portfolios] according to [sortBy].
+  static List<PatientPortfolio> sortPortfolios(
+    List<PatientPortfolio> portfolios,
+    PatientSortOption sortBy,
+  ) {
+    final result = List<PatientPortfolio>.from(portfolios);
+    result.sort(
+      (a, b) => _comparePatientMeta(
+        nameA: a.name,
+        nameB: b.name,
+        dateA: a.latestScreeningDate,
+        dateB: b.latestScreeningDate,
+        countA: a.totalScreenings,
+        countB: b.totalScreenings,
+        riskA: a.latestRiskLevel,
+        riskB: b.latestRiskLevel,
+        sortBy: sortBy,
+      ),
+    );
+    return result;
+  }
+
+  /// Returns a sorted copy of [patients] according to [sortBy].
+  static List<ExistingPatient> sortExistingPatients(
+    List<ExistingPatient> patients,
+    PatientSortOption sortBy,
+  ) {
+    final result = List<ExistingPatient>.from(patients);
+    result.sort(
+      (a, b) => _comparePatientMeta(
+        nameA: a.name,
+        nameB: b.name,
+        dateA: a.lastScreeningDate,
+        dateB: b.lastScreeningDate,
+        countA: a.totalScreenings,
+        countB: b.totalScreenings,
+        riskA: a.lastRiskLevel,
+        riskB: b.lastRiskLevel,
+        sortBy: sortBy,
+      ),
+    );
+    return result;
+  }
+
+  /// Returns a sorted copy of [items] according to [sortBy].
+  static List<ScreeningModel> sortScreenings(
+    List<ScreeningModel> items,
+    ScreeningSortOption sortBy,
+  ) {
+    final result = List<ScreeningModel>.from(items);
+    result.sort((a, b) {
+      switch (sortBy) {
+        case ScreeningSortOption.newestToOldest:
+          return b.date.compareTo(a.date);
+        case ScreeningSortOption.oldestToNewest:
+          return a.date.compareTo(b.date);
+        case ScreeningSortOption.highestRisk:
+          final cmp = riskPriority(a.riskLevel).compareTo(riskPriority(b.riskLevel));
+          return cmp != 0 ? cmp : b.date.compareTo(a.date);
+        case ScreeningSortOption.lowestRisk:
+          final cmp = riskPriority(a.riskLevel, lowFirst: true)
+              .compareTo(riskPriority(b.riskLevel, lowFirst: true));
+          return cmp != 0 ? cmp : b.date.compareTo(a.date);
+        case ScreeningSortOption.highestConfidence:
+          final cmp = b.confidence.compareTo(a.confidence);
+          return cmp != 0 ? cmp : b.date.compareTo(a.date);
+      }
+    });
+    return result;
+  }
+}
+
+enum PatientSortOption {
+  newestFirst('Newest First'),
+  oldestFirst('Oldest First'),
+  nameAsc('Name (A-Z)'),
+  nameDesc('Name (Z-A)'),
+  mostScreenings('Most Screenings'),
+  highestRisk('Highest Risk');
+
+  final String label;
+  const PatientSortOption(this.label);
+}
+
+enum ScreeningSortOption {
+  newestToOldest('New to Old'),
+  oldestToNewest('Old to New'),
+  highestRisk('Highest Risk'),
+  lowestRisk('Lowest Risk'),
+  highestConfidence('Highest AI Conf.');
+
+  final String label;
+  const ScreeningSortOption(this.label);
 }
 

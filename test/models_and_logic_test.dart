@@ -187,5 +187,121 @@ void main() {
       expect(existing.totalScreenings, 3);
       expect(existing.lastRiskLevel, 'High');
     });
+
+    test('Sort options order PatientPortfolios, ExistingPatients, and Screenings accurately', () {
+      final screenings = [
+        ScreeningModel(
+          id: 'h_old',
+          date: DateTime(2026, 10, 1, 9, 0),
+          imagePath: '',
+          riskLevel: 'Low',
+          conditionDetails: 'Scan 1',
+          confidence: 82.0,
+          aiRecommendations: [],
+          patientDetails: PatientDetails(
+            name: 'Zara',
+            age: 40,
+            gender: 'Female',
+            smokingHabit: 'Never',
+            drinkingHabit: 'Never',
+            symptoms: '',
+          ),
+        ),
+        ScreeningModel(
+          id: 'h_mid',
+          date: DateTime(2026, 11, 10, 9, 0),
+          imagePath: '',
+          riskLevel: 'High',
+          conditionDetails: 'Scan 2',
+          confidence: 97.5,
+          aiRecommendations: [],
+          patientDetails: PatientDetails(
+            name: 'Zara',
+            age: 40,
+            gender: 'Female',
+            smokingHabit: 'Never',
+            drinkingHabit: 'Never',
+            symptoms: '',
+          ),
+        ),
+        ScreeningModel(
+          id: 'a_new',
+          date: DateTime(2026, 12, 8, 12, 0),
+          imagePath: '',
+          riskLevel: 'Medium',
+          conditionDetails: 'Scan 3',
+          confidence: 90.0,
+          aiRecommendations: [],
+          patientDetails: PatientDetails(
+            name: 'Arun',
+            age: 29,
+            gender: 'Male',
+            smokingHabit: 'Never',
+            drinkingHabit: 'Never',
+            symptoms: '',
+          ),
+        ),
+      ];
+
+      final portfolios = PatientPortfolio.groupByPatient(screenings);
+      // Portfolio sorting
+      expect(
+        PatientPortfolio.sortPortfolios(portfolios, PatientSortOption.newestFirst).map((p) => p.name).toList(),
+        ['Arun', 'Zara'],
+      );
+      expect(
+        PatientPortfolio.sortPortfolios(portfolios, PatientSortOption.oldestFirst).map((p) => p.name).toList(),
+        ['Zara', 'Arun'],
+      );
+      expect(
+        PatientPortfolio.sortPortfolios(portfolios, PatientSortOption.nameAsc).map((p) => p.name).toList(),
+        ['Arun', 'Zara'],
+      );
+      expect(
+        PatientPortfolio.sortPortfolios(portfolios, PatientSortOption.nameDesc).map((p) => p.name).toList(),
+        ['Zara', 'Arun'],
+      );
+      expect(
+        PatientPortfolio.sortPortfolios(portfolios, PatientSortOption.mostScreenings).map((p) => p.name).toList(),
+        ['Zara', 'Arun'],
+      );
+      expect(
+        PatientPortfolio.sortPortfolios(portfolios, PatientSortOption.highestRisk).map((p) => p.name).toList(),
+        ['Zara', 'Arun'],
+      );
+
+      // ExistingPatient sorting
+      final existingList = portfolios.map((p) => p.toExistingPatient()).toList();
+      expect(
+        PatientPortfolio.sortExistingPatients(existingList, PatientSortOption.nameAsc).map((p) => p.name).toList(),
+        ['Arun', 'Zara'],
+      );
+      expect(
+        PatientPortfolio.sortExistingPatients(existingList, PatientSortOption.mostScreenings).map((p) => p.name).toList(),
+        ['Zara', 'Arun'],
+      );
+
+      // Screening sorting inside portfolio
+      expect(
+        PatientPortfolio.sortScreenings(screenings, ScreeningSortOption.newestToOldest).map((s) => s.id).toList(),
+        ['a_new', 'h_mid', 'h_old'],
+      );
+      expect(
+        PatientPortfolio.sortScreenings(screenings, ScreeningSortOption.oldestToNewest).map((s) => s.id).toList(),
+        ['h_old', 'h_mid', 'a_new'],
+      );
+      expect(
+        PatientPortfolio.sortScreenings(screenings, ScreeningSortOption.highestRisk).map((s) => s.id).toList(),
+        ['h_mid', 'a_new', 'h_old'],
+      );
+      expect(
+        PatientPortfolio.sortScreenings(screenings, ScreeningSortOption.lowestRisk).map((s) => s.id).toList(),
+        ['h_old', 'a_new', 'h_mid'],
+      );
+      expect(
+        PatientPortfolio.sortScreenings(screenings, ScreeningSortOption.highestConfidence).map((s) => s.id).toList(),
+        ['h_mid', 'a_new', 'h_old'],
+      );
+    });
   });
 }

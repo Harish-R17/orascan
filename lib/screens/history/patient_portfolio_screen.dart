@@ -23,6 +23,7 @@ class PatientPortfolioScreen extends StatefulWidget {
 
 class _PatientPortfolioScreenState extends State<PatientPortfolioScreen> {
   String _selectedRiskFilter = 'All';
+  ScreeningSortOption _selectedSort = ScreeningSortOption.newestToOldest;
 
   @override
   Widget build(BuildContext context) {
@@ -50,13 +51,14 @@ class _PatientPortfolioScreenState extends State<PatientPortfolioScreen> {
       );
     }
 
-    // All screenings in this portfolio are strictly ordered Newest -> Oldest
+    // Portfolio screenings are chronologically Newest -> Oldest; apply selected filter & sort
     final allPatientScreenings = portfolio.screenings;
-    final filteredScreenings = _selectedRiskFilter == 'All'
+    final riskFiltered = _selectedRiskFilter == 'All'
         ? allPatientScreenings
         : allPatientScreenings
             .where((s) => s.riskLevel.toLowerCase() == _selectedRiskFilter.toLowerCase())
             .toList();
+    final filteredScreenings = PatientPortfolio.sortScreenings(riskFiltered, _selectedSort);
 
     return Scaffold(
       appBar: AppBar(
@@ -104,7 +106,7 @@ class _PatientPortfolioScreenState extends State<PatientPortfolioScreen> {
                   _buildPortfolioHeader(context, portfolio),
                   const SizedBox(height: 20),
 
-                  // Timeline Header + Sort Indicator
+                  // Timeline Header + Sort By Selector
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -121,27 +123,11 @@ class _PatientPortfolioScreenState extends State<PatientPortfolioScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.arrow_downward_rounded, size: 14, color: AppColors.primary),
-                            SizedBox(width: 4),
-                            Text(
-                              'New to Old',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ],
-                        ),
+                      ScreeningUiHelpers.buildSortButton<ScreeningSortOption>(
+                        selectedValue: _selectedSort,
+                        options: ScreeningSortOption.values,
+                        labelBuilder: (opt) => opt.label,
+                        onSelected: (opt) => setState(() => _selectedSort = opt),
                       ),
                     ],
                   ),

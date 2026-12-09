@@ -70,4 +70,75 @@ class ScreeningUiHelpers {
       ),
     );
   }
+
+  /// Reusable compact "Sort By" pill dropdown menu with overflow protection.
+  static Widget buildSortButton<T>({
+    required T selectedValue,
+    required List<T> options,
+    required String Function(T option) labelBuilder,
+    required ValueChanged<T> onSelected,
+  }) {
+    return PopupMenuButton<T>(
+      initialValue: selectedValue,
+      tooltip: 'Sort By',
+      onSelected: onSelected,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      itemBuilder: (context) => options.map((option) {
+        final isSelected = option == selectedValue;
+        return PopupMenuItem<T>(
+          value: option,
+          child: Row(
+            children: [
+              Icon(
+                isSelected ? Icons.check_rounded : Icons.sort_rounded,
+                size: 18,
+                color: isSelected ? AppColors.primary : Colors.grey.shade500,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  labelBuilder(option),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.sort_rounded, size: 15, color: AppColors.primary),
+            const SizedBox(width: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: Text(
+                labelBuilder(selectedValue),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 2),
+            const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.primary),
+          ],
+        ),
+      ),
+    );
+  }
 }

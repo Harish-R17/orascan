@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/colors.dart';
+import '../../core/utils/screening_ui_helpers.dart';
 import '../../models/screening_model.dart';
 import '../../providers/screening_provider.dart';
 import 'new_screening_screen.dart';
@@ -16,6 +17,7 @@ class _SelectPatientScreenState extends State<SelectPatientScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   bool _isExistingPatientTab = false;
+  PatientSortOption _selectedSort = PatientSortOption.newestFirst;
 
   @override
   void dispose() {
@@ -41,10 +43,11 @@ class _SelectPatientScreenState extends State<SelectPatientScreen> {
   @override
   Widget build(BuildContext context) {
     final existingPatients = context.watch<ScreeningProvider>().existingPatients;
-    final filteredPatients = existingPatients.where((patient) {
+    final filtered = existingPatients.where((patient) {
       if (_searchQuery.trim().isEmpty) return true;
       return patient.name.toLowerCase().contains(_searchQuery.trim().toLowerCase());
     }).toList();
+    final filteredPatients = PatientPortfolio.sortExistingPatients(filtered, _selectedSort);
 
     return Scaffold(
       appBar: AppBar(
@@ -124,18 +127,20 @@ class _SelectPatientScreenState extends State<SelectPatientScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Flexible(
+                    Expanded(
                       child: Text(
-                        'Registered Patients',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                        'Registered Patients (${filteredPatients.length})',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      '${filteredPatients.length} found',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                    ScreeningUiHelpers.buildSortButton<PatientSortOption>(
+                      selectedValue: _selectedSort,
+                      options: PatientSortOption.values,
+                      labelBuilder: (opt) => opt.label,
+                      onSelected: (opt) => setState(() => _selectedSort = opt),
                     ),
                   ],
                 ),

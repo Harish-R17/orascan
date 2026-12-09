@@ -18,6 +18,7 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedRiskFilter = 'All'; // 'All', 'High', 'Medium', 'Low'
+  PatientSortOption _selectedSort = PatientSortOption.newestFirst;
 
   @override
   void dispose() {
@@ -25,8 +26,8 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
     super.dispose();
   }
 
-  List<PatientPortfolio> _filterPortfolios(List<PatientPortfolio> allPortfolios) {
-    return allPortfolios.where((portfolio) {
+  List<PatientPortfolio> _filterAndSortPortfolios(List<PatientPortfolio> allPortfolios) {
+    final filtered = allPortfolios.where((portfolio) {
       // 1. Risk Level Filter (patient has at least one screening with this risk)
       if (_selectedRiskFilter != 'All') {
         if (portfolio.countByRisk(_selectedRiskFilter) == 0) {
@@ -49,12 +50,14 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
         return riskMatch || genderMatch || symptomsMatch || dateMatch;
       });
     }).toList();
+
+    return PatientPortfolio.sortPortfolios(filtered, _selectedSort);
   }
 
   @override
   Widget build(BuildContext context) {
     final allPortfolios = context.watch<ScreeningProvider>().patientPortfolios;
-    final filteredPortfolios = _filterPortfolios(allPortfolios);
+    final filteredPortfolios = _filterAndSortPortfolios(allPortfolios);
 
     return Scaffold(
       appBar: AppBar(
@@ -140,24 +143,23 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
               ),
             ),
 
-            // Results count header
+            // Results count & Sort By header
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Flexible(
+                  Expanded(
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.folder_shared_rounded, size: 18, color: AppColors.primary),
                         const SizedBox(width: 6),
-                        Flexible(
+                        Expanded(
                           child: Text(
-                            'Patient Portfolios',
+                            'Patient Portfolios (${filteredPortfolios.length}/${allPortfolios.length})',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 15,
+                              fontSize: 14,
                               color: Colors.grey.shade800,
                             ),
                             maxLines: 1,
@@ -168,13 +170,11 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Showing ${filteredPortfolios.length} of ${allPortfolios.length} folders',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  ScreeningUiHelpers.buildSortButton<PatientSortOption>(
+                    selectedValue: _selectedSort,
+                    options: PatientSortOption.values,
+                    labelBuilder: (opt) => opt.label,
+                    onSelected: (opt) => setState(() => _selectedSort = opt),
                   ),
                 ],
               ),

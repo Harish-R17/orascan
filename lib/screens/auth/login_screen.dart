@@ -143,11 +143,13 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: () async {
                 final targetEmail = emailCtrl.text.trim();
                 if (targetEmail.isNotEmpty) {
+                  final auth = context.read<AuthProvider>();
+                  final messenger = ScaffoldMessenger.of(context);
                   Navigator.pop(context);
-                  final success = await context.read<AuthProvider>().resetPassword(targetEmail);
+                  final success = await auth.resetPassword(targetEmail);
                   if (mounted) {
                     if (success) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         SnackBar(
                           content: Text('Password reset link sent to $targetEmail. Check your inbox & spam folder.'),
                           backgroundColor: Colors.green.shade700,
@@ -155,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       );
                     } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      messenger.showSnackBar(
                         const SnackBar(
                           content: Text('Failed to send reset link. Please check the email address.'),
                           backgroundColor: Colors.red,
@@ -191,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       shape: BoxShape.circle,
                       color: Colors.white,
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, spreadRadius: 2)
+                        BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, spreadRadius: 2)
                       ],
                     ),
                     clipBehavior: Clip.hardEdge,

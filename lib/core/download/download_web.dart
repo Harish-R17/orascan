@@ -1,16 +1,21 @@
-import 'dart:html' as html;
 import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:typed_data';
+import 'package:web/web.dart' as web;
 
 Future<void> downloadReportText(String filename, String content) async {
-  final bytes = utf8.encode(content);
-  final blob = html.Blob([bytes]);
-  final url = html.Url.createObjectUrlFromBlob(blob);
-  final anchor = html.document.createElement('a') as html.AnchorElement
+  final Uint8List bytes = utf8.encode(content);
+  final blob = web.Blob(
+    <web.BlobPart>[bytes.toJS].toJS,
+    web.BlobPropertyBag(type: 'text/plain;charset=utf-8'),
+  );
+  final url = web.URL.createObjectURL(blob);
+  final anchor = web.document.createElement('a') as web.HTMLAnchorElement
     ..href = url
     ..style.display = 'none'
     ..download = filename;
-  html.document.body?.children.add(anchor);
+  web.document.body?.append(anchor);
   anchor.click();
-  html.document.body?.children.remove(anchor);
-  html.Url.revokeObjectUrl(url);
+  anchor.remove();
+  web.URL.revokeObjectURL(url);
 }

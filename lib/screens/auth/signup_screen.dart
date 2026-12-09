@@ -41,9 +41,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    if (password.length < 6) {
+    if (password.length < 8 || !RegExp(r'[0-9]').hasMatch(password)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password must be at least 6 characters long.'), backgroundColor: Colors.orange),
+        const SnackBar(
+          content: Text('Password must be at least 8 characters and include a number.'),
+          backgroundColor: Colors.orange,
+        ),
       );
       return;
     }
@@ -91,7 +94,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     shape: BoxShape.circle,
                     color: Colors.white,
                     boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, spreadRadius: 2)
+                      BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10, spreadRadius: 2)
                     ],
                   ),
                   clipBehavior: Clip.hardEdge,

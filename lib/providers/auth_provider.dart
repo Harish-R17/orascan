@@ -301,8 +301,18 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> changePassword(String oldPassword, String newPassword) async {
     try {
-      // Typically requires re-authentication, but we'll just try updating
-      await FirebaseAuth.instance.currentUser?.updatePassword(newPassword);
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return false;
+
+      if (user.email != null && user.email!.isNotEmpty) {
+        final credential = EmailAuthProvider.credential(
+          email: user.email!,
+          password: oldPassword,
+        );
+        await user.reauthenticateWithCredential(credential);
+      }
+
+      await user.updatePassword(newPassword);
       return true;
     } catch (e) {
       debugPrint("Change password error: $e");

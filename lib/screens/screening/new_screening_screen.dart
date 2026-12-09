@@ -101,29 +101,47 @@ class _NewScreeningScreenState extends State<NewScreeningScreen> {
 
   void _analyze() async {
     if (_isAnalyzing) return;
-    if (_image == null || _nameController.text.isEmpty || _ageController.text.isEmpty || _gender == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill all required fields and upload an image')));
+    final cleanName = _nameController.text.trim();
+    final parsedAge = int.tryParse(_ageController.text.trim());
+    if (_image == null || cleanName.isEmpty || _gender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill all required fields and upload an image')),
+      );
+      return;
+    }
+    if (parsedAge == null || parsedAge < 1 || parsedAge > 130) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid patient age between 1 and 130')),
+      );
       return;
     }
 
     setState(() => _isAnalyzing = true);
+    final provider = context.read<ScreeningProvider>();
+    final messenger = ScaffoldMessenger.of(context);
 
-    final details = PatientDetails(
-      name: _nameController.text,
-      age: int.tryParse(_ageController.text) ?? 0,
-      gender: _gender!,
-      smokingHabit: _smokingHabit,
-      drinkingHabit: _drinkingHabit,
-      symptoms: _symptomsController.text,
-    );
+    try {
+      final details = PatientDetails(
+        name: cleanName,
+        age: parsedAge,
+        gender: _gender!,
+        smokingHabit: _smokingHabit,
+        drinkingHabit: _drinkingHabit,
+        symptoms: _symptomsController.text.trim(),
+      );
 
-    final bytes = await _image!.readAsBytes();
-    final result = await context.read<ScreeningProvider>().analyzeScreening(_image!.path, bytes, details);
-    
-    setState(() => _isAnalyzing = false);
+      final bytes = await _image!.readAsBytes();
+      final result = await provider.analyzeScreening(_image!.path, bytes, details);
 
-    if (mounted) {
+      if (!mounted) return;
+      setState(() => _isAnalyzing = false);
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ScreeningResultsScreen(result: result)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isAnalyzing = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Analysis failed: $e'), backgroundColor: Colors.red),
+      );
     }
   }
 
@@ -160,7 +178,7 @@ class _NewScreeningScreenState extends State<NewScreeningScreen> {
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Container(
-            decoration: BoxDecoration(color: AppColors.primary.withOpacity(0.1), shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
             child: IconButton(
               icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.primary, size: 20),
               onPressed: () => Navigator.pop(context),
@@ -279,7 +297,7 @@ class _NewScreeningScreenState extends State<NewScreeningScreen> {
             const Text('Gender', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _gender,
+              initialValue: _gender,
               hint: const Text('Select gender'),
               decoration: InputDecoration(
                 filled: true,
@@ -295,44 +313,52 @@ class _NewScreeningScreenState extends State<NewScreeningScreen> {
             // Smoking Habit Radio Buttons
             const Text('Smoking Habit (Mandatory)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
-            Row(
-              children: ['Never', 'Former', 'Current'].map((habit) => Expanded(
-                child: Row(
-                  children: [
-                    Radio<String>(
-                      value: habit,
-                      groupValue: _smokingHabit,
-                      activeColor: AppColors.primary,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                      onChanged: (val) => setState(() => _smokingHabit = val!),
-                    ),
-                    Flexible(child: Text(habit, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  ],
-                ),
-              )).toList(),
+            RadioGroup<String>(
+              groupValue: _smokingHabit,
+              onChanged: (val) {
+                if (val != null) setState(() => _smokingHabit = val);
+              },
+              child: Row(
+                children: ['Never', 'Former', 'Current'].map((habit) => Expanded(
+                  child: Row(
+                    children: [
+                      Radio<String>(
+                        value: habit,
+                        activeColor: AppColors.primary,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      Flexible(child: Text(habit, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                )).toList(),
+              ),
             ),
             const SizedBox(height: 24),
 
             // Drinking Habit Radio Buttons
             const Text('Drinking Habit (Mandatory)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 8),
-            Row(
-              children: ['Never', 'Social', 'Heavy'].map((habit) => Expanded(
-                child: Row(
-                  children: [
-                    Radio<String>(
-                      value: habit,
-                      groupValue: _drinkingHabit,
-                      activeColor: AppColors.primary,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                      onChanged: (val) => setState(() => _drinkingHabit = val!),
-                    ),
-                    Flexible(child: Text(habit, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  ],
-                ),
-              )).toList(),
+            RadioGroup<String>(
+              groupValue: _drinkingHabit,
+              onChanged: (val) {
+                if (val != null) setState(() => _drinkingHabit = val);
+              },
+              child: Row(
+                children: ['Never', 'Social', 'Heavy'].map((habit) => Expanded(
+                  child: Row(
+                    children: [
+                      Radio<String>(
+                        value: habit,
+                        activeColor: AppColors.primary,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      Flexible(child: Text(habit, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                )).toList(),
+              ),
             ),
             const SizedBox(height: 24),
 
@@ -351,7 +377,7 @@ class _NewScreeningScreenState extends State<NewScreeningScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.3), width: 2),
+                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 2),
                 ),
                 child: _image != null
                     ? ClipRRect(
@@ -363,7 +389,7 @@ class _NewScreeningScreenState extends State<NewScreeningScreen> {
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.camera_alt, size: 48, color: AppColors.primary.withOpacity(0.5)),
+                          Icon(Icons.camera_alt, size: 48, color: AppColors.primary.withValues(alpha: 0.5)),
                           const SizedBox(height: 8),
                           const Text('Tap to capture or upload image', style: TextStyle(color: AppColors.textSecondary)),
                         ],

@@ -128,3 +128,82 @@ class ExistingPatient {
   });
 }
 
+/// Represents a patient's folder/portfolio containing all of their screenings
+/// ordered chronologically from newest to oldest.
+class PatientPortfolio {
+  final String patientKey;
+  final String name;
+  final int age;
+  final String gender;
+  final String smokingHabit;
+  final String drinkingHabit;
+  final List<ScreeningModel> screenings;
+
+  PatientPortfolio({
+    required this.patientKey,
+    required this.name,
+    required this.age,
+    required this.gender,
+    required this.smokingHabit,
+    required this.drinkingHabit,
+    required this.screenings,
+  });
+
+  int get totalScreenings => screenings.length;
+  DateTime get latestScreeningDate => screenings.first.date;
+  DateTime get oldestScreeningDate => screenings.last.date;
+  String get latestRiskLevel => screenings.first.riskLevel;
+
+  int countByRisk(String riskLevel) {
+    final target = riskLevel.toLowerCase();
+    return screenings.where((s) => s.riskLevel.toLowerCase() == target).length;
+  }
+
+  ExistingPatient toExistingPatient() => ExistingPatient(
+        name: name,
+        age: age,
+        gender: gender,
+        smokingHabit: smokingHabit,
+        drinkingHabit: drinkingHabit,
+        lastScreeningDate: latestScreeningDate,
+        lastRiskLevel: latestRiskLevel,
+        totalScreenings: totalScreenings,
+      );
+
+  /// Groups [allScreenings] by normalized patient name. Each portfolio's
+  /// screenings list is sorted from newest to oldest, and portfolios are ordered
+  /// by most recent screening date first.
+  static List<PatientPortfolio> groupByPatient(List<ScreeningModel> allScreenings) {
+    final sortedAll = List<ScreeningModel>.from(allScreenings)
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    final Map<String, List<ScreeningModel>> grouped = {};
+    for (final s in sortedAll) {
+      final trimmedName = s.patientDetails.name.trim();
+      final key = trimmedName.isEmpty ? 'patient' : trimmedName.toLowerCase();
+      grouped.putIfAbsent(key, () => []).add(s);
+    }
+
+    final portfolios = grouped.entries.map((entry) {
+      final list = entry.value..sort((a, b) => b.date.compareTo(a.date));
+      final latest = list.first;
+      final displayName = latest.patientDetails.name.trim().isNotEmpty
+          ? latest.patientDetails.name.trim()
+          : 'Patient';
+
+      return PatientPortfolio(
+        patientKey: entry.key,
+        name: displayName,
+        age: latest.patientDetails.age,
+        gender: latest.patientDetails.gender,
+        smokingHabit: latest.patientDetails.smokingHabit,
+        drinkingHabit: latest.patientDetails.drinkingHabit,
+        screenings: List.unmodifiable(list),
+      );
+    }).toList();
+
+    portfolios.sort((a, b) => b.latestScreeningDate.compareTo(a.latestScreeningDate));
+    return portfolios;
+  }
+}
+

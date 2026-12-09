@@ -7,7 +7,7 @@ Future<void> downloadReportText(String filename, String content) async {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$filename');
     await file.writeAsString(content);
-    await Share.shareXFiles([XFile(file.path)], text: 'Here is your OraScan Report', subject: 'OraScan AI Report');
+    await Share.shareXFiles([XFile(file.path)], text: 'Here is your OraScan Report', subject: 'OraScan Report');
   } catch (e) {
     print('Error sharing file: $e');
   }

@@ -21,7 +21,7 @@ concurrency:
 jobs:
   android-automation-e2e:
     name: Build, Emulate, Test & Report
-    runs-on: macos-13 # macOS runners support hardware-accelerated KVM / HAXM Android virtualization
+    runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
@@ -71,7 +71,7 @@ jobs:
       - name: Stage 5 - Build Android APK
         run: |
           echo "Building Debug APK for Automation..."
-          flutter build apk --debug
+          flutter build apk --debug --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
           ls -la build/app/outputs/flutter-apk/
 
       # ====================================================

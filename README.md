@@ -1,6 +1,6 @@
-# oral_cancer_screening
+# OraScan
 
-A new Flutter project.
+An Oral Cancer & Pre-Cancer Screening Application for Mobile & Web.
 
 ## Getting Started
 

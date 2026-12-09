@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "oral_cancer_screening" "\0"
+            VALUE "FileDescription", "OraScan" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "oral_cancer_screening" "\0"
+            VALUE "InternalName", "OraScan" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "oral_cancer_screening.exe" "\0"
-            VALUE "ProductName", "oral_cancer_screening" "\0"
+            VALUE "OriginalFilename", "OraScan.exe" "\0"
+            VALUE "ProductName", "OraScan" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

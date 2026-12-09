@@ -57,6 +57,22 @@ class ScreeningProvider extends ChangeNotifier {
     return result;
   }
 
+  /// Returns all patient portfolios grouped by patient, with each patient's
+  /// screenings sorted from newest to oldest.
+  List<PatientPortfolio> get patientPortfolios =>
+      PatientPortfolio.groupByPatient(screenings);
+
+  /// Finds a specific patient's live portfolio by [patientKey].
+  PatientPortfolio? getPortfolioByKey(String patientKey) {
+    final normalized = patientKey.trim().toLowerCase();
+    for (final portfolio in patientPortfolios) {
+      if (portfolio.patientKey == normalized) {
+        return portfolio;
+      }
+    }
+    return null;
+  }
+
   ScreeningProvider() {
     _classifierService.initialize();
 

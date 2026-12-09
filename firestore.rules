@@ -14,16 +14,17 @@ service cloud.firestore {
     function isValidProfile(data) {
       return data.name is string && data.name.size() > 0 && data.name.size() <= 100
           && data.email is string && data.email.size() <= 120
-          && (!('phone' in data) || data.phone is string);
+          && (!('phone' in data) || data.phone == null || data.phone is string)
+          && (!('profileImage' in data) || data.profileImage == null || (data.profileImage is string && data.profileImage.size() <= 1000000));
     }
 
     function isValidScreening(data) {
       return data.patientDetails is map
           && data.patientDetails.name is string && data.patientDetails.name.size() > 0 && data.patientDetails.name.size() <= 100
           && data.patientDetails.age is number && data.patientDetails.age >= 0 && data.patientDetails.age <= 130
-          && data.prediction is string && data.prediction.size() <= 50
+          && data.riskLevel is string && data.riskLevel.size() <= 50
           && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
-          && (!('imageBase64' in data) || data.imageBase64.size() <= 2000000);
+          && (!('imagePath' in data) || (data.imagePath is string && data.imagePath.size() <= 1000000));
     }
 
     // Match user profile document

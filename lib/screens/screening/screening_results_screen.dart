@@ -137,7 +137,7 @@ class ScreeningResultsScreen extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: () async {
                 final reportContent = '''
-OraScan AI Report
+OraScan Report
 -------------------------
 Patient Name: ${result.patientDetails.name}
 Age: ${result.patientDetails.age}

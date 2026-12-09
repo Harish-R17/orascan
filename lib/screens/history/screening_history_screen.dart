@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'dart:convert';
 import 'package:provider/provider.dart';
 import '../../core/colors.dart';
+import '../../core/utils/screening_ui_helpers.dart';
 import '../../models/screening_model.dart';
 import '../../providers/screening_provider.dart';
-import '../screening/screening_results_screen.dart';
 import '../screening/select_patient_screen.dart';
+import 'patient_portfolio_screen.dart';
 
 class ScreeningHistoryScreen extends StatefulWidget {
   const ScreeningHistoryScreen({super.key});
@@ -25,48 +25,36 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
     super.dispose();
   }
 
-  Color _getRiskColor(String level) {
-    switch (level) {
-      case 'High':
-        return AppColors.error;
-      case 'Medium':
-        return AppColors.warning;
-      case 'Inappropriate Image':
-      case 'Invalid Image':
-        return Colors.deepOrange;
-      case 'Low':
-      default:
-        return AppColors.success;
-    }
-  }
-
-  List<ScreeningModel> _filterScreenings(List<ScreeningModel> allScreenings) {
-    return allScreenings.where((item) {
-      // 1. Risk Level Filter
+  List<PatientPortfolio> _filterPortfolios(List<PatientPortfolio> allPortfolios) {
+    return allPortfolios.where((portfolio) {
+      // 1. Risk Level Filter (patient has at least one screening with this risk)
       if (_selectedRiskFilter != 'All') {
-        if (item.riskLevel.toLowerCase() != _selectedRiskFilter.toLowerCase()) {
+        if (portfolio.countByRisk(_selectedRiskFilter) == 0) {
           return false;
         }
       }
 
-      // 2. Search Query Filter (Patient Name, Symptoms, Risk, Gender, Date)
+      // 2. Search Query Filter (Patient Name Folder, Symptoms, Risk, Gender, Date)
       if (_searchQuery.trim().isEmpty) return true;
       final q = _searchQuery.trim().toLowerCase();
 
-      final nameMatch = item.patientDetails.name.toLowerCase().contains(q);
-      final riskMatch = item.riskLevel.toLowerCase().contains(q);
-      final genderMatch = item.patientDetails.gender.toLowerCase().contains(q);
-      final symptomsMatch = item.patientDetails.symptoms.toLowerCase().contains(q);
-      final dateMatch = item.date.toString().toLowerCase().contains(q);
+      if (portfolio.name.toLowerCase().contains(q)) return true;
 
-      return nameMatch || riskMatch || genderMatch || symptomsMatch || dateMatch;
+      return portfolio.screenings.any((item) {
+        final riskMatch = item.riskLevel.toLowerCase().contains(q);
+        final genderMatch = item.patientDetails.gender.toLowerCase().contains(q);
+        final symptomsMatch = item.patientDetails.symptoms.toLowerCase().contains(q);
+        final dateMatch = item.date.toString().toLowerCase().contains(q) ||
+            ScreeningUiHelpers.formatShortDate(item.date).toLowerCase().contains(q);
+        return riskMatch || genderMatch || symptomsMatch || dateMatch;
+      });
     }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final allScreenings = context.watch<ScreeningProvider>().screenings;
-    final filteredScreenings = _filterScreenings(allScreenings);
+    final allPortfolios = context.watch<ScreeningProvider>().patientPortfolios;
+    final filteredPortfolios = _filterPortfolios(allPortfolios);
 
     return Scaffold(
       appBar: AppBar(
@@ -98,7 +86,7 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                     controller: _searchController,
                     onChanged: (val) => setState(() => _searchQuery = val),
                     decoration: InputDecoration(
-                      hintText: 'Search by patient name, risk, symptoms...',
+                      hintText: 'Search patient folder by name...',
                       hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
                       prefixIcon: const Icon(Icons.search, color: AppColors.primary),
                       suffixIcon: _searchQuery.isNotEmpty
@@ -126,23 +114,23 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _buildFilterChip('All', allScreenings.length),
+                        _buildFilterChip('All', allPortfolios.length),
                         const SizedBox(width: 8),
                         _buildFilterChip(
                           'High',
-                          allScreenings.where((s) => s.riskLevel == 'High').length,
+                          allPortfolios.where((p) => p.countByRisk('High') > 0).length,
                           color: AppColors.error,
                         ),
                         const SizedBox(width: 8),
                         _buildFilterChip(
                           'Medium',
-                          allScreenings.where((s) => s.riskLevel == 'Medium').length,
+                          allPortfolios.where((p) => p.countByRisk('Medium') > 0).length,
                           color: AppColors.warning,
                         ),
                         const SizedBox(width: 8),
                         _buildFilterChip(
                           'Low',
-                          allScreenings.where((s) => s.riskLevel == 'Low').length,
+                          allPortfolios.where((p) => p.countByRisk('Low') > 0).length,
                           color: AppColors.success,
                         ),
                       ],
@@ -159,20 +147,29 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Flexible(
-                    child: Text(
-                      'Screening Records',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: Colors.grey.shade800,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.folder_shared_rounded, size: 18, color: AppColors.primary),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Patient Portfolios',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: Colors.grey.shade800,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Showing ${filteredScreenings.length} of ${allScreenings.length}',
+                    'Showing ${filteredPortfolios.length} of ${allPortfolios.length} folders',
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
@@ -185,16 +182,16 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
 
             // Content List or Empty State
             Expanded(
-              child: allScreenings.isEmpty
+              child: allPortfolios.isEmpty
                   ? _buildEmptyState()
-                  : filteredScreenings.isEmpty
+                  : filteredPortfolios.isEmpty
                       ? _buildNoResultsState()
                       : ListView.builder(
                           padding: const EdgeInsets.all(16),
-                          itemCount: filteredScreenings.length,
+                          itemCount: filteredPortfolios.length,
                           itemBuilder: (context, index) {
-                            final item = filteredScreenings[index];
-                            return _buildScreeningCard(item);
+                            final portfolio = filteredPortfolios[index];
+                            return _buildPatientFolderCard(portfolio);
                           },
                         ),
             ),
@@ -218,7 +215,7 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
         ),
       ),
       selected: isSelected,
-      onSelected: (val) {
+      onSelected: (_) {
         setState(() {
           _selectedRiskFilter = label;
         });
@@ -236,51 +233,78 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
     );
   }
 
-  Widget _buildScreeningCard(ScreeningModel item) {
-    final riskColor = _getRiskColor(item.riskLevel);
-    final dateStr = item.date.toString().substring(0, 16);
+  Widget _buildPatientFolderCard(PatientPortfolio portfolio) {
+    final latestRiskColor = ScreeningUiHelpers.getRiskColor(portfolio.latestRiskLevel);
+    final latestDateStr = ScreeningUiHelpers.formatShortDate(portfolio.latestScreeningDate);
+    final highCount = portfolio.countByRisk('High');
+    final medCount = portfolio.countByRisk('Medium');
+    final lowCount = portfolio.countByRisk('Low');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.14)),
+      ),
       elevation: 2,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => ScreeningResultsScreen(result: item)),
+          MaterialPageRoute(
+            builder: (_) => PatientPortfolioScreen(
+              patientKey: portfolio.patientKey,
+              initialPatientName: portfolio.name,
+            ),
+          ),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(14.0),
+          padding: const EdgeInsets.all(15.0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Image Thumbnail
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  color: Colors.grey.shade200,
-                  child: item.imagePath.startsWith('data:image')
-                      ? Image.memory(
-                          base64Decode(item.imagePath.split(',').last),
-                          fit: BoxFit.cover,
-                        )
-                      : Image.network(
-                          item.imagePath,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const Icon(
-                            Icons.image_not_supported,
-                            color: Colors.grey,
-                            size: 28,
-                          ),
+              // Folder Icon Container with Screening Count Badge
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.folder_rounded,
+                      color: AppColors.primary,
+                      size: 34,
+                    ),
+                  ),
+                  Positioned(
+                    right: -4,
+                    top: -4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryDark,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      child: Text(
+                        '${portfolio.totalScreenings}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
                         ),
-                ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(width: 14),
 
-              // Patient Info & Meta
+              // Patient Portfolio Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,9 +314,7 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            item.patientDetails.name.isNotEmpty
-                                ? item.patientDetails.name
-                                : 'Patient',
+                            portfolio.name,
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
@@ -302,17 +324,18 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: riskColor.withValues(alpha: 0.12),
+                            color: latestRiskColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: riskColor.withValues(alpha: 0.4)),
+                            border: Border.all(color: latestRiskColor.withValues(alpha: 0.4)),
                           ),
                           child: Text(
-                            item.riskLevel,
+                            portfolio.latestRiskLevel,
                             style: TextStyle(
-                              color: riskColor,
+                              color: latestRiskColor,
                               fontWeight: FontWeight.bold,
                               fontSize: 11,
                             ),
@@ -322,39 +345,82 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${item.patientDetails.age} yrs • ${item.patientDetails.gender} • ${item.patientDetails.smokingHabit} smoker',
+                      '${portfolio.age} yrs • ${portfolio.gender} • ${portfolio.smokingHabit} smoker',
                       style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 4,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
-                        const Icon(Icons.access_time, size: 12, color: Colors.grey),
-                        Text(
-                          dateStr,
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                        ),
-                        if (item.confidence > 0)
-                          Text(
-                            '• ${item.confidence.toStringAsFixed(1)}% AI Conf.',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey.shade600,
-                              fontWeight: FontWeight.w500,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.folder_open_rounded, size: 13, color: AppColors.primary),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${portfolio.totalScreenings} Screening${portfolio.totalScreenings > 1 ? 's' : ''}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.access_time, size: 12, color: Colors.grey),
+                            const SizedBox(width: 3),
+                            Text(
+                              'Latest: $latestDateStr',
+                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
+                    if (portfolio.totalScreenings > 1) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (highCount > 0) _buildMiniCountTag('$highCount High', AppColors.error),
+                          if (medCount > 0) _buildMiniCountTag('$medCount Med', AppColors.warning),
+                          if (lowCount > 0) _buildMiniCountTag('$lowCount Low', AppColors.success),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.chevron_right, color: AppColors.primary, size: 20),
+              const Icon(Icons.chevron_right, color: AppColors.primary, size: 22),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMiniCountTag(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
         ),
       ),
     );
@@ -373,16 +439,16 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
                 color: AppColors.primary.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.history_rounded, size: 54, color: AppColors.primary),
+              child: const Icon(Icons.folder_off_outlined, size: 54, color: AppColors.primary),
             ),
             const SizedBox(height: 16),
             const Text(
-              'No Screenings Recorded',
+              'No Patient Portfolios Yet',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
-              'You have not performed any oral cancer screenings yet. Start a screening to save clinical records here.',
+              'You have not performed any oral cancer screenings yet. Start a screening to create patient folders here.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
@@ -418,12 +484,12 @@ class _ScreeningHistoryScreenState extends State<ScreeningHistoryScreen> {
             Icon(Icons.search_off_rounded, size: 56, color: Colors.grey.shade400),
             const SizedBox(height: 14),
             Text(
-              'No matches found',
+              'No matching patient folders',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey.shade800),
             ),
             const SizedBox(height: 6),
             Text(
-              'No records match "$_searchQuery" with filter "$_selectedRiskFilter".',
+              'No patient portfolios match "$_searchQuery" with filter "$_selectedRiskFilter".',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),

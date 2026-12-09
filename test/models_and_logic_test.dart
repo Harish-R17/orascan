@@ -92,4 +92,100 @@ void main() {
       expect(fromJson.drinkingHabit, 'Heavy');
     });
   });
+
+  group('PatientPortfolio Grouping & Sorting Tests', () {
+    test('Groups screenings by patient name and sorts screenings newest to oldest', () {
+      final screenings = [
+        ScreeningModel(
+          id: 's1',
+          date: DateTime(2026, 10, 1, 9, 0),
+          imagePath: '',
+          riskLevel: 'Low',
+          conditionDetails: 'Oldest scan',
+          confidence: 80.0,
+          aiRecommendations: [],
+          patientDetails: PatientDetails(
+            name: 'harish',
+            age: 30,
+            gender: 'Male',
+            smokingHabit: 'Never',
+            drinkingHabit: 'Never',
+            symptoms: 'Checkup 1',
+          ),
+        ),
+        ScreeningModel(
+          id: 's2',
+          date: DateTime(2026, 12, 5, 14, 30),
+          imagePath: '',
+          riskLevel: 'High',
+          conditionDetails: 'Newest scan',
+          confidence: 95.0,
+          aiRecommendations: [],
+          patientDetails: PatientDetails(
+            name: ' Harish ',
+            age: 31,
+            gender: 'Male',
+            smokingHabit: 'Former',
+            drinkingHabit: 'Never',
+            symptoms: 'Checkup 3',
+          ),
+        ),
+        ScreeningModel(
+          id: 's3',
+          date: DateTime(2026, 11, 15, 11, 0),
+          imagePath: '',
+          riskLevel: 'Medium',
+          conditionDetails: 'Middle scan',
+          confidence: 88.0,
+          aiRecommendations: [],
+          patientDetails: PatientDetails(
+            name: 'Harish',
+            age: 30,
+            gender: 'Male',
+            smokingHabit: 'Never',
+            drinkingHabit: 'Never',
+            symptoms: 'Checkup 2',
+          ),
+        ),
+        ScreeningModel(
+          id: 's4',
+          date: DateTime(2026, 11, 20, 16, 0),
+          imagePath: '',
+          riskLevel: 'Low',
+          conditionDetails: 'Anita scan',
+          confidence: 92.0,
+          aiRecommendations: [],
+          patientDetails: PatientDetails(
+            name: 'Anita',
+            age: 28,
+            gender: 'Female',
+            smokingHabit: 'Never',
+            drinkingHabit: 'Never',
+            symptoms: 'Routine',
+          ),
+        ),
+      ];
+
+      final portfolios = PatientPortfolio.groupByPatient(screenings);
+      expect(portfolios.length, 2);
+
+      // Portfolio with most recent screening comes first (Harish: Dec 5 > Anita: Nov 20)
+      final harishPortfolio = portfolios.first;
+      expect(harishPortfolio.name, 'Harish');
+      expect(harishPortfolio.totalScreenings, 3);
+      expect(harishPortfolio.age, 31); // Derived from newest screening
+      expect(harishPortfolio.latestRiskLevel, 'High');
+      expect(harishPortfolio.countByRisk('High'), 1);
+      expect(harishPortfolio.countByRisk('Medium'), 1);
+      expect(harishPortfolio.countByRisk('Low'), 1);
+
+      // Screenings inside portfolio ordered strictly newest to oldest
+      expect(harishPortfolio.screenings.map((s) => s.id).toList(), ['s2', 's3', 's1']);
+
+      final existing = harishPortfolio.toExistingPatient();
+      expect(existing.name, 'Harish');
+      expect(existing.totalScreenings, 3);
+      expect(existing.lastRiskLevel, 'High');
+    });
+  });
 }

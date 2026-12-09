@@ -26,7 +26,7 @@ class HomeDashboard extends StatelessWidget {
           ),
         ),
         centerTitle: true,
-        title: const Text('OraScan AI', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text('OraScan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             tooltip: 'Profile',

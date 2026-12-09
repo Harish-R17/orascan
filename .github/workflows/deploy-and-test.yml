@@ -51,10 +51,12 @@ jobs:
 
       - name: "[Stage 3] Build Flutter Web Application"
         run: |
-          flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+          flutter build web --release --base-href "/${{ github.event.repository.name }}/" --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
 
       - name: "Configure GitHub Pages"
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: "Upload Pages Artifact"
         uses: actions/upload-pages-artifact@v3

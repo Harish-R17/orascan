@@ -2,7 +2,7 @@
 
 This is the complete source repository for **OraScan** — an Oral Cancer & Pre-Cancer Screening Platform for **Android Mobile** and **Web**.
 
-The live web application is available at [https://harish-r17.github.io/PDD/](https://harish-r17.github.io/PDD/).
+The live web application is available at [https://harish-r17.github.io/orascan/](https://harish-r17.github.io/orascan/).
 
 ---
 

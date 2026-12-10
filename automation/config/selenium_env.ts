@@ -7,7 +7,7 @@ export class SeleniumConfig {
    * Hardcoded localhost or dev servers are strictly prohibited.
    */
   public static get BASE_URL(): string {
-    const url = process.env.BASE_URL || 'https://Harish-R17.github.io/PDD/';
+    const url = process.env.BASE_URL || 'https://Harish-R17.github.io/orascan/';
     
     // Strict enforcement against local URLs
     if (url.includes('localhost') || url.includes('127.0.0.1') || url.includes('0.0.0.0')) {

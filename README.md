@@ -17,13 +17,13 @@ flutter pub get
 
 Run on connected Android device, emulator, or Chrome Web:
 ```bash
-flutter run --dart-define=GEMINI_API_KEY=<YOUR_API_KEY>
+flutter run
 ```
 
 Build production bundles:
 ```bash
-flutter build apk --release --dart-define=GEMINI_API_KEY=<YOUR_API_KEY>
-flutter build web --release --dart-define=GEMINI_API_KEY=<YOUR_API_KEY>
+flutter build apk --release
+flutter build web --release
 ```
 
 ### 2. Automated E2E & Security Test Suites

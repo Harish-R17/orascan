@@ -9,5 +9,5 @@ export const CONSTANTS = {
   PLATFORM_VERSION: process.env.PLATFORM_VERSION || '14.0',
   APPIUM_HOST: process.env.APPIUM_HOST || '127.0.0.1',
   APPIUM_PORT: parseInt(process.env.APPIUM_PORT || '4723', 10),
-  APK_PATH: process.env.APK_PATH || '../build/app/outputs/flutter-apk/app-debug.apk',
+  APK_PATH: process.env.APK_PATH || '../../build/app/outputs/flutter-apk/app-debug.apk',
 };

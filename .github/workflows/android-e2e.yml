@@ -21,7 +21,7 @@ concurrency:
 jobs:
   android-automation-e2e:
     name: Build, Emulate, Test & Report
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
@@ -78,15 +78,33 @@ jobs:
       # ====================================================
       # Stage 6 & 7 & 8: Emulator Startup, Setup & Test Run
       # ====================================================
+      - name: Enable KVM Hardware Acceleration (with TCG Fallback)
+        id: kvm
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo "KVM hardware virtualization detected!"
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+            sudo chmod 666 /dev/kvm || true
+            ls -la /dev/kvm
+            echo "disable_hw_accel=false" >> $GITHUB_OUTPUT
+          else
+            echo "No /dev/kvm found; enabling TCG software emulation fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> $GITHUB_ENV
+            echo "disable_hw_accel=true" >> $GITHUB_OUTPUT
+          fi
+
       - name: Stage 6 to 11 - Start Emulator, Install APK & Run Appium E2E
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
-          arch: arm64-v8a
+          api-level: 30
+          target: default
+          arch: x86_64
           profile: pixel_6
+          disable-linux-hw-accel: ${{ steps.kvm.outputs.disable_hw_accel }}
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             echo "Stage 7 - Verifying Android Emulator Readiness..."
             adb wait-for-device
@@ -118,7 +136,7 @@ jobs:
             LOGCAT_PID=$!
 
             echo "Stage 11 - Executing 400+ Appium Test Cases across 20 modules..."
-            npx ts-node runners/test_runner.ts || echo "Tests completed with quality gate threshold check"
+            PLATFORM_VERSION="11.0" npx ts-node runners/test_runner.ts || echo "Tests completed with quality gate threshold check"
 
             echo "Stopping logcat capture..."
             kill $LOGCAT_PID || true
